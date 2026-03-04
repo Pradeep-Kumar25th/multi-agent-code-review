@@ -1,0 +1,40 @@
+# Sample Pull Request: User Authentication Module
+# PR #42 — Add user login and password reset functionality
+
+diff --git a/auth/login.py b/auth/login.py
+new file mode 100644
+--- /dev/null
++++ b/auth/login.py
+@@ -0,0 +1,45 @@
++import sqlite3
++import hashlib
++
++def authenticate_user(username, password):
++    # Connect to database
++    conn = sqlite3.connect('users.db')
++    cursor = conn.cursor()
++    
++    # Query user — WARNING: vulnerable to SQL injection
++    query = f"SELECT * FROM users WHERE username = '{username}'"
++    cursor.execute(query)
++    user = cursor.fetchone()
++    
++    if user:
++        # Check password using MD5 — WARNING: weak hashing
++        hashed = hashlib.md5(password.encode()).hexdigest()
++        if hashed == user[2]:
++            return {"status": "success", "user_id": user[0]}
++    
++    return {"status": "failed"}
++
++def reset_password(email, new_password):
++    # No input validation
++    conn = sqlite3.connect('users.db')
++    cursor = conn.cursor()
++    
++    # Store plain text password — WARNING: major security risk
++    cursor.execute(f"UPDATE users SET password='{new_password}' WHERE email='{email}'")
++    conn.commit()
++    
++    print(f"Password reset for {email}: {new_password}")  # Logs sensitive data
++    return True
